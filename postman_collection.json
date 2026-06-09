@@ -1,0 +1,940 @@
+{
+  "info": {
+    "_postman_id": "8c0a87a2-f8d2-430f-b258-86d3ad9a30b1",
+    "name": "FitX API Collection",
+    "description": "Postman Collection mapping all endpoints of the FitX REST APIs. Use the FitX Local Environment alongside this collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentication related endpoints",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData && jsonData.data && jsonData.data.access_token) {",
+                  "    pm.environment.set(\"jwt_token\", jsonData.data.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@fitx.vn\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticate user credentials and retrieve a JWT token."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Log out the user, invalidating the current active token."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Refresh session token, invalidating the old one and returning a new one."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Profile (Me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Retrieve profile info of the currently logged-in user."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Branches",
+      "description": "Branch management operations (Super Admin only)",
+      "item": [
+        {
+          "name": "List Branches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/branches?search=&status=active&sort_by=created_at&sort_order=desc&per_page=15&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branches"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at"
+                },
+                {
+                  "key": "sort_order",
+                  "value": "desc"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Retrieve paginated list of branches."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Branch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"BQ3\",\n  \"name\": \"Chi nhánh Quận 3\",\n  \"phone\": \"0283333333\",\n  \"email\": \"branchq3@fitx.vn\",\n  \"address\": \"District 3, HCMC\",\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/branches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branches"
+              ]
+            },
+            "description": "Create a new branch record."
+          },
+          "response": []
+        },
+        {
+          "name": "Retrieve Branch Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/branches/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branches",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "c3a1b8d2-7c8a-4db3-90be-8e01cdab2f15",
+                  "description": "UUID of the branch"
+                }
+              ]
+            },
+            "description": "Retrieve information for a branch by UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Branch",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"BQ3\",\n  \"name\": \"Chi nhánh Quận 3 (Renovated)\",\n  \"phone\": \"0283333333\",\n  \"email\": \"branchq3@fitx.vn\",\n  \"address\": \"New District 3 address, HCMC\",\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/branches/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branches",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "c3a1b8d2-7c8a-4db3-90be-8e01cdab2f15",
+                  "description": "UUID of the branch"
+                }
+              ]
+            },
+            "description": "Update details of an existing branch."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Branch (Soft Delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/branches/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branches",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "c3a1b8d2-7c8a-4db3-90be-8e01cdab2f15",
+                  "description": "UUID of the branch"
+                }
+              ]
+            },
+            "description": "Soft delete a branch by UUID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "User management operations (Super Admin & Manager)",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users?search=&role=&branch_id=&sort_by=created_at&sort_order=desc&per_page=15&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "role",
+                  "value": ""
+                },
+                {
+                  "key": "branch_id",
+                  "value": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at"
+                },
+                {
+                  "key": "sort_order",
+                  "value": "desc"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Retrieve paginated list of users. Subject to branch data isolation for manager role."
+          },
+          "response": []
+        },
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"manager.q1@fitx.vn\",\n  \"password\": \"password123\",\n  \"name\": \"Nguyen Van Manager\",\n  \"phone\": \"0987654321\",\n  \"role\": \"manager\",\n  \"status\": \"active\",\n  \"branch_id\": \"c3a1b8d2-7c8a-4db3-90be-8e01cdab2f15\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Create a new user account."
+          },
+          "response": []
+        },
+        {
+          "name": "Retrieve User Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "8a3cf8d4-53c8-472b-8a7e-462319ef4bc2",
+                  "description": "UUID of the user"
+                }
+              ]
+            },
+            "description": "Retrieve user details by UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"manager.q1@fitx.vn\",\n  \"name\": \"Nguyen Van Manager Updated\",\n  \"phone\": \"0987654321\",\n  \"role\": \"manager\",\n  \"status\": \"active\",\n  \"branch_id\": \"c3a1b8d2-7c8a-4db3-90be-8e01cdab2f15\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "8a3cf8d4-53c8-472b-8a7e-462319ef4bc2",
+                  "description": "UUID of the user"
+                }
+              ]
+            },
+            "description": "Update details of an existing user account."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User (Soft Delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "8a3cf8d4-53c8-472b-8a7e-462319ef4bc2",
+                  "description": "UUID of the user"
+                }
+              ]
+            },
+            "description": "Soft delete a user account."
+          },
+          "response": []
+        },
+        {
+          "name": "Activate User Account",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id",
+                "activate"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "8a3cf8d4-53c8-472b-8a7e-462319ef4bc2",
+                  "description": "UUID of the user"
+                }
+              ]
+            },
+            "description": "Set user account status to active."
+          },
+          "response": []
+        },
+        {
+          "name": "Deactivate User Account",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id",
+                "deactivate"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "8a3cf8d4-53c8-472b-8a7e-462319ef4bc2",
+                  "description": "UUID of the user"
+                }
+              ]
+            },
+            "description": "Set user account status to suspended/inactive."
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/:id/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id",
+                "reset-password"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "8a3cf8d4-53c8-472b-8a7e-462319ef4bc2",
+                  "description": "UUID of the user"
+                }
+              ]
+            },
+            "description": "Force reset user password."
+          },
+          "response": []
+        },
+        {
+          "name": "Assign Role",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"manager\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/:id/assign-role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id",
+                "assign-role"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "8a3cf8d4-53c8-472b-8a7e-462319ef4bc2",
+                  "description": "UUID of the user"
+                }
+              ]
+            },
+            "description": "Assign specific RBAC role to user."
+          },
+          "response": []
+        },
+        {
+          "name": "Assign Branch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branch_id\": \"c3a1b8d2-7c8a-4db3-90be-8e01cdab2f15\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/:id/assign-branch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id",
+                "assign-branch"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "8a3cf8d4-53c8-472b-8a7e-462319ef4bc2",
+                  "description": "UUID of the user"
+                }
+              ]
+            },
+            "description": "Assign user to a branch."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Coaches",
+      "description": "Coach management operations",
+      "item": [
+        {
+          "name": "List Coaches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/coaches?search=&specialty=&status=active&branch_id=&sort_by=created_at&sort_order=desc&per_page=15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "specialty",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "branch_id",
+                  "value": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at"
+                },
+                {
+                  "key": "sort_order",
+                  "value": "desc"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            },
+            "description": "Retrieve paginated list of coaches."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Coach Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"coach.yoga@fitx.vn\",\n  \"password\": \"password123\",\n  \"name\": \"Elena Rostova\",\n  \"phone\": \"0906666888\",\n  \"branch_id\": \"c3a1b8d2-7c8a-4db3-90be-8e01cdab2f15\",\n  \"employee_code\": \"EMP010\",\n  \"specialties\": [\"Yoga\", \"Stretching\"],\n  \"experience_years\": 4,\n  \"certifications\": [\"Yoga Alliance RYT 200\"],\n  \"bio\": \"Specialized in Hatha and Vinyasa Yoga.\",\n  \"avatar_url\": \"https://fitx.vn/avatars/elena.png\",\n  \"rating\": 4.9,\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/coaches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches"
+              ]
+            },
+            "description": "Register a new coach profile (Super Admin & Manager only)."
+          },
+          "response": []
+        },
+        {
+          "name": "Retrieve Coach Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/coaches/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "d21f8682-127e-46cf-bf31-52e69cb487f3",
+                  "description": "UUID of the coach profile"
+                }
+              ]
+            },
+            "description": "Retrieve detail of a coach profile."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Coach Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"coach.yoga@fitx.vn\",\n  \"name\": \"Elena Rostova Ivanov\",\n  \"phone\": \"0906666888\",\n  \"branch_id\": \"c3a1b8d2-7c8a-4db3-90be-8e01cdab2f15\",\n  \"employee_code\": \"EMP010\",\n  \"specialties\": [\"Yoga\", \"Stretching\", \"Pilates\"],\n  \"experience_years\": 5,\n  \"certifications\": [\"Yoga Alliance RYT 500\"],\n  \"bio\": \"Advanced Hatha, Vinyasa and Yin Yoga teacher.\",\n  \"avatar_url\": \"https://fitx.vn/avatars/elena.png\",\n  \"rating\": 4.9,\n  \"status\": \"active\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/coaches/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "d21f8682-127e-46cf-bf31-52e69cb487f3",
+                  "description": "UUID of the coach profile"
+                }
+              ]
+            },
+            "description": "Update an existing coach profile."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Coach Profile (Soft Delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/coaches/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "d21f8682-127e-46cf-bf31-52e69cb487f3",
+                  "description": "UUID of the coach profile"
+                }
+              ]
+            },
+            "description": "Soft delete a coach profile."
+          },
+          "response": []
+        },
+        {
+          "name": "Activate Coach Profile",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/coaches/:id/activate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches",
+                ":id",
+                "activate"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "d21f8682-127e-46cf-bf31-52e69cb487f3",
+                  "description": "UUID of the coach profile"
+                }
+              ]
+            },
+            "description": "Set coach profile status to active."
+          },
+          "response": []
+        },
+        {
+          "name": "Deactivate Coach Profile",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/coaches/:id/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches",
+                ":id",
+                "deactivate"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "d21f8682-127e-46cf-bf31-52e69cb487f3",
+                  "description": "UUID of the coach profile"
+                }
+              ]
+            },
+            "description": "Set coach profile status to inactive."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Coach Schedules",
+      "description": "Operations relating to coach timetables and available sessions",
+      "item": [
+        {
+          "name": "Register Coach Schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schedules\": [\n    {\n      \"schedule_date\": \"2026-06-15\",\n      \"start_time\": \"08:00\",\n      \"end_time\": \"09:00\"\n    },\n    {\n      \"schedule_date\": \"2026-06-15\",\n      \"start_time\": \"09:00\",\n      \"end_time\": \"10:00\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/coaches/:id/schedules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches",
+                ":id",
+                "schedules"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "d21f8682-127e-46cf-bf31-52e69cb487f3",
+                  "description": "UUID of the coach"
+                }
+              ]
+            },
+            "description": "Register free schedule slots for a coach."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Available Slots",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/coaches/:id/available-slots?date=2026-06-15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "coaches",
+                ":id",
+                "available-slots"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-06-15",
+                  "description": "Retrieve available slots for this date (Y-m-d)"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "d21f8682-127e-46cf-bf31-52e69cb487f3",
+                  "description": "UUID of the coach"
+                }
+              ]
+            },
+            "description": "Get all unbooked schedule slots of a coach on a specific date."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          ""
+        ],
+        "type": "text/javascript"
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          ""
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ]
+}
