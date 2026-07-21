@@ -6,13 +6,17 @@ export type PermissionType =
   | 'manage_branches'
   | 'manage_coaches'
   | 'manage_schedules'
+  | 'manage_members'
+  | 'manage_packages'
+  | 'manage_memberships'
+  | 'manage_bookings'
 
 type RoleType = 'super_admin' | 'manager' | 'coach' | 'member'
 
 const rolePermissions: Record<RoleType, PermissionType[]> = {
-  super_admin: ['manage_branches', 'manage_users', 'manage_coaches', 'manage_schedules'],
-  manager: ['manage_users', 'manage_coaches', 'manage_schedules'],
-  coach: ['manage_schedules'],
+  super_admin: ['manage_branches', 'manage_users', 'manage_coaches', 'manage_schedules', 'manage_members', 'manage_packages', 'manage_memberships', 'manage_bookings'],
+  manager: ['manage_users', 'manage_coaches', 'manage_schedules', 'manage_members', 'manage_packages', 'manage_memberships', 'manage_bookings'],
+  coach: ['manage_schedules', 'manage_members'],
   member: [],
 }
 

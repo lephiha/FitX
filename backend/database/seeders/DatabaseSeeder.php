@@ -17,6 +17,9 @@ class DatabaseSeeder extends Seeder
             RoleAndPermissionSeeder::class,
             UserSeeder::class,
             MemberSeeder::class,
+            MembershipPlanSeeder::class,
+            MembershipSeeder::class,
+            BookingSeeder::class,
         ]);
     }
 }

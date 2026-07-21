@@ -26,6 +26,15 @@ export function useSchedules() {
     },
   })
 
+  const deleteSlotMutation = useMutation({
+    mutationFn: ({ coachId, slotId }: { coachId: string; slotId: string }) =>
+      ScheduleService.delete(coachId, slotId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['slots'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    },
+  })
+
   // Fetch slots for a list of dates
   const fetchCoachSlots = async (coachId: string, dates: string[]) => {
     if (!coachId) return []
@@ -48,6 +57,10 @@ export function useSchedules() {
     
     registerSlots: createSlotMutation.mutateAsync,
     isRegistering: createSlotMutation.isPending,
+    
+    deleteSlot: deleteSlotMutation.mutateAsync,
+    isDeletingSlot: deleteSlotMutation.isPending,
+    
     fetchCoachSlots,
   }
 }

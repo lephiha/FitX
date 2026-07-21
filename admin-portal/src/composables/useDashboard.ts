@@ -1,80 +1,67 @@
+import { computed } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
-import { BranchService } from '@/services/branch.service'
-import { UserService } from '@/services/user.service'
-import { CoachService } from '@/services/coach.service'
-import { usePermission } from '@/composables/usePermission'
+import { DashboardService } from '@/services/dashboard.service'
 import { useAuthStore } from '@/stores/auth'
 
 export function useDashboard() {
-  const { can } = usePermission()
   const authStore = useAuthStore()
 
-  // Only query branches count if user can manage branches
-  const branchesQuery = useQuery({
-    queryKey: ['dashboard', 'branchesCount'],
-    queryFn: () => BranchService.list({ per_page: 1 }),
-    enabled: computed(() => can('manage_branches')),
+  const statsQuery = useQuery({
+    queryKey: ['dashboard', 'stats', computed(() => authStore.user?.branch_id)],
+    queryFn: () => DashboardService.getStats(),
+    enabled: computed(() => !!authStore.isAuthenticated && authStore.user?.role !== 'member'),
   })
 
-  // Only query users count if user can manage users
-  const usersQuery = useQuery({
-    queryKey: ['dashboard', 'usersCount'],
-    queryFn: () => UserService.list({ per_page: 1 }),
-    enabled: computed(() => can('manage_users')),
-  })
-
-  // Only query coaches count if user can manage coaches
-  const coachesQuery = useQuery({
-    queryKey: ['dashboard', 'coachesCount'],
-    queryFn: () => CoachService.list({ per_page: 1 }),
-    enabled: computed(() => can('manage_coaches')),
-  })
-
-  // Today's Date Y-m-d format
-  const todayDate = new Date().toISOString().split('T')[0]
-
-  // If coach login, we can fetch their schedule for today.
-  // If admin/manager, we fetch first active coach's schedule for today as a sample placeholder.
-  const scheduleQuery = useQuery({
-    queryKey: ['dashboard', 'todaySchedules', todayDate],
-    queryFn: async () => {
-      // If the current user has a coach profile, or we retrieve the coach list first
-      let coachId = ''
-      if (authStore.user?.role === 'coach') {
-        // Find coach profile from list of coaches
-        const listRes = await CoachService.list({ search: authStore.user.name, per_page: 1 })
-        if (listRes.data && listRes.data.length > 0) {
-          coachId = listRes.data[0].id || ''
-        }
-      } else {
-        // Get the first active coach profile
-        const listRes = await CoachService.list({ status: 'active', per_page: 1 })
-        if (listRes.data && listRes.data.length > 0) {
-          coachId = listRes.data[0].id || ''
-        }
-      }
-
-      if (!coachId) return []
-      const slotRes = await apiClient.get(`/coaches/${coachId}/available-slots`, { params: { date: todayDate } })
-      return slotRes.data?.data || []
-    },
-    enabled: computed(() => can('manage_schedules')),
-  })
+  const stats = computed(() => statsQuery.data.value?.data)
 
   return {
-    branchesCount: computed(() => branchesQuery.data.value?.meta?.total ?? 'N/A'),
-    usersCount: computed(() => usersQuery.data.value?.meta?.total ?? 'N/A'),
-    coachesCount: computed(() => coachesQuery.data.value?.meta?.total ?? 'N/A'),
-    todaySchedulesCount: computed(() => scheduleQuery.data.value?.length ?? 0),
-    
-    isLoading: computed(() => 
-      (can('manage_branches') && branchesQuery.isLoading.value) ||
-      (can('manage_users') && usersQuery.isLoading.value) ||
-      (can('manage_coaches') && coachesQuery.isLoading.value) ||
-      (can('manage_schedules') && scheduleQuery.isLoading.value)
-    ),
+    branchesCount: computed(() => {
+      // If the backend doesn't return branches count directly in stats, we can display N/A or compute it
+      // Actually, super admins can see branches count, but for managers, it's just their branch (1).
+      // Since DashboardStats contains: total_members, active_memberships, total_coaches, today_checkins, expiring_memberships,
+      // let's map:
+      return authStore.user?.role === 'super_admin' ? 'All' : '1'
+    }),
+    usersCount: computed(() => {
+      return stats.value?.total_members ?? 0
+    }),
+    coachesCount: computed(() => {
+      return stats.value?.total_coaches ?? 0
+    }),
+    todaySchedulesCount: computed(() => {
+      return stats.value?.today_checkins ?? 0
+    }),
+    activeMembershipsCount: computed(() => {
+      return stats.value?.active_memberships ?? 0
+    }),
+    expiringMembershipsCount: computed(() => {
+      return stats.value?.expiring_memberships ?? 0
+    }),
+    todayBookingsCount: computed(() => {
+      return stats.value?.today_bookings ?? 0
+    }),
+    todayAttendanceCount: computed(() => {
+      return stats.value?.today_attendance ?? 0
+    }),
+    upcomingBookingsCount: computed(() => {
+      return stats.value?.upcoming_bookings ?? 0
+    }),
+    completedBookingsCount: computed(() => {
+      return stats.value?.completed_bookings ?? 0
+    }),
+    cancelledBookingsCount: computed(() => {
+      return stats.value?.cancelled_bookings ?? 0
+    }),
+    noShowBookingsCount: computed(() => {
+      return stats.value?.no_show_count ?? 0
+    }),
+    coachUtilization: computed(() => {
+      return stats.value?.coach_utilization ?? 0
+    }),
+    bookingOccupancy: computed(() => {
+      return stats.value?.booking_occupancy ?? 0
+    }),
+    isLoading: statsQuery.isLoading,
+    refetch: statsQuery.refetch,
   }
 }
-
-import { computed } from 'vue'
-import { apiClient } from '@/api/client'

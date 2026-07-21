@@ -61,6 +61,42 @@ export const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/members',
+    name: 'MemberManagement',
+    component: () => import('@/views/MemberManagementView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiredPermission: 'manage_members', // super_admin, manager & coach
+    },
+  },
+  {
+    path: '/packages',
+    name: 'PackageManagement',
+    component: () => import('@/views/PackageManagementView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiredPermission: 'manage_packages', // super_admin & manager
+    },
+  },
+  {
+    path: '/memberships',
+    name: 'MembershipManagement',
+    component: () => import('@/views/MembershipManagementView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiredPermission: 'manage_memberships', // super_admin & manager
+    },
+  },
+  {
+    path: '/bookings',
+    name: 'BookingManagement',
+    component: () => import('@/views/BookingManagementView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiredPermission: 'manage_bookings', // super_admin & manager
+    },
+  },
+  {
     path: '/schedules',
     name: 'CoachSchedule',
     component: () => import('@/views/CoachScheduleView.vue'),

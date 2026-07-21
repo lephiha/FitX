@@ -17,6 +17,14 @@ use App\Repositories\Contracts\CoachProfileRepositoryInterface;
 use App\Repositories\Eloquent\CoachProfileRepository;
 use App\Repositories\Contracts\MemberRepositoryInterface;
 use App\Repositories\Eloquent\MemberRepository;
+use App\Repositories\Contracts\MembershipPlanRepositoryInterface;
+use App\Repositories\Eloquent\MembershipPlanRepository;
+use App\Repositories\Contracts\MembershipRepositoryInterface;
+use App\Repositories\Eloquent\MembershipRepository;
+use App\Repositories\Contracts\MemberCheckinRepositoryInterface;
+use App\Repositories\Eloquent\MemberCheckinRepository;
+use App\Repositories\Contracts\BookingRepositoryInterface;
+use App\Repositories\Eloquent\BookingRepository;
 
 class RepositoryServiceProvider extends ServiceProvider
 {
@@ -31,6 +39,10 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(BranchRepositoryInterface::class, BranchRepository::class);
         $this->app->bind(CoachProfileRepositoryInterface::class, CoachProfileRepository::class);
         $this->app->bind(MemberRepositoryInterface::class, MemberRepository::class);
+        $this->app->bind(MembershipPlanRepositoryInterface::class, MembershipPlanRepository::class);
+        $this->app->bind(MembershipRepositoryInterface::class, MembershipRepository::class);
+        $this->app->bind(MemberCheckinRepositoryInterface::class, MemberCheckinRepository::class);
+        $this->app->bind(BookingRepositoryInterface::class, BookingRepository::class);
     }
 
     /**

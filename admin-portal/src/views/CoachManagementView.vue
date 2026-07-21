@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useCoaches } from '@/composables/useCoaches'
+import { useToastStore } from '@/stores/toast'
 import AdminLayout from '@/layouts/AdminLayout.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import FilterBar from '@/components/ui/FilterBar.vue'
+import SearchInput from '@/components/ui/SearchInput.vue'
+import DataTable from '@/components/ui/DataTable.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
+import AppPagination from '@/components/ui/AppPagination.vue'
+import Dialog from '@/components/ui/Dialog.vue'
 import Input from '@/components/ui/Input.vue'
 import Button from '@/components/ui/Button.vue'
-import Dialog from '@/components/ui/Dialog.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import SectionTitle from '@/components/ui/SectionTitle.vue'
 import type { components } from '@/api/generated'
-import { Edit2, Trash2, Plus, Search, CheckCircle2, XCircle } from 'lucide-vue-next'
+import { Edit2, Trash2, Plus, CheckCircle2, XCircle } from 'lucide-vue-next'
 
 type Coach = components['schemas']['Coach']
 
@@ -28,10 +37,17 @@ const {
   deactivateCoach,
 } = useCoaches()
 
+const toast = useToastStore()
+
 // Dialog states
 const isFormOpen = ref(false)
 const dialogTitle = ref('Add Coach Profile')
 const editingCoachId = ref<string | null>(null)
+
+// Confirm dialog states
+const isDeleteConfirmOpen = ref(false)
+const coachIdToDelete = ref<string | null>(null)
+const isDeleting = ref(false)
 
 // Form fields
 const email = ref('')
@@ -47,6 +63,21 @@ const bio = ref('')
 const rating = ref<number | ''>('')
 const coachStatus = ref<'active' | 'inactive'>('active')
 const formErrors = ref<Record<string, string>>({})
+
+const breadcrumbs = [
+  { label: 'Gym Settings', to: { name: 'Dashboard' } },
+  { label: 'Coaches' }
+]
+
+const columns = [
+  { key: 'employee_code', label: 'Emp Code', sortable: true },
+  { key: 'name', label: 'Coach Info', sortable: true },
+  { key: 'specialties', label: 'Specialties' },
+  { key: 'experience_years', label: 'Experience' },
+  { key: 'rating', label: 'Rating' },
+  { key: 'status', label: 'Status', align: 'center' as const },
+  { key: 'actions', label: 'Actions', align: 'right' as const }
+]
 
 const openAddModal = () => {
   editingCoachId.value = null
@@ -89,7 +120,6 @@ const openEditModal = (coach: Coach) => {
 const handleSave = async () => {
   formErrors.value = {}
 
-  // Parse comma-separated inputs into arrays
   const specialties = specialtiesText.value
     ? specialtiesText.value.split(',').map((s) => s.trim()).filter(Boolean)
     : []
@@ -114,6 +144,7 @@ const handleSave = async () => {
         status: coachStatus.value,
       }
       await updateCoach({ id: editingCoachId.value, payload })
+      toast.success('Coach profile updated successfully!')
     } else {
       const payload = {
         email: email.value,
@@ -130,6 +161,7 @@ const handleSave = async () => {
         status: coachStatus.value,
       }
       await createCoach(payload)
+      toast.success('Coach profile created successfully!')
     }
     isFormOpen.value = false
   } catch (err: any) {
@@ -138,19 +170,30 @@ const handleSave = async () => {
       Object.keys(apiErrors).forEach((key) => {
         formErrors.value[key] = apiErrors[key][0]
       })
+      toast.error('Validation failed. Please double check the fields.')
     } else {
-      alert(err.response?.data?.message || 'Failed to save coach profile')
+      toast.error(err.response?.data?.message || 'Failed to save coach profile')
     }
   }
 }
 
-const handleDelete = async (id: string) => {
-  if (confirm('Are you sure you want to delete this coach profile?')) {
-    try {
-      await deleteCoach(id)
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to delete coach profile')
-    }
+const promptDelete = (id: string) => {
+  coachIdToDelete.value = id
+  isDeleteConfirmOpen.value = true
+}
+
+const handleConfirmDelete = async () => {
+  if (!coachIdToDelete.value) return
+  isDeleting.value = true
+  try {
+    await deleteCoach(coachIdToDelete.value)
+    toast.success('Coach profile soft-deleted successfully!')
+    isDeleteConfirmOpen.value = false
+  } catch (err: any) {
+    toast.error(err.response?.data?.message || 'Failed to delete coach profile')
+  } finally {
+    isDeleting.value = false
+    coachIdToDelete.value = null
   }
 }
 
@@ -158,11 +201,13 @@ const handleToggleStatus = async (coach: Coach) => {
   try {
     if (coach.status === 'active') {
       await deactivateCoach(coach.id!)
+      toast.success('Coach deactivated successfully.')
     } else {
       await activateCoach(coach.id!)
+      toast.success('Coach activated successfully.')
     }
   } catch (err: any) {
-    alert(err.response?.data?.message || 'Failed to update coach status')
+    toast.error(err.response?.data?.message || 'Failed to update coach status')
   }
 }
 </script>
@@ -170,144 +215,131 @@ const handleToggleStatus = async (coach: Coach) => {
 <template>
   <AdminLayout>
     <div class="space-y-4">
-      <!-- Toolbar Filters -->
-      <div class="flex items-center justify-between gap-4 flex-wrap">
-        <div class="flex items-center space-x-2 flex-1 min-w-[300px]">
-          <div class="relative w-64">
-            <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-zinc-400">
-              <Search class="h-4 w-4" />
-            </span>
-            <input
-              v-model="search"
-              type="text"
-              placeholder="Search coaches..."
-              class="pl-9 pr-4 py-1.5 h-9 w-full rounded-md border border-zinc-200 bg-white text-sm focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950"
-            />
-          </div>
-          <!-- Specialty filter -->
-          <input
-            v-model="specialty"
-            type="text"
-            placeholder="e.g. Yoga"
-            class="px-3 py-1.5 h-9 w-40 rounded-md border border-zinc-200 bg-white text-sm focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950"
-          />
-          <!-- Branch filter -->
-          <select
-            v-model="branchId"
-            class="h-9 rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950"
-          >
-            <option :value="undefined">All Branches</option>
-            <option v-for="branch in branches" :key="branch.id" :value="branch.id">
-              {{ branch.name }}
-            </option>
-          </select>
-        </div>
-        <Button @click="openAddModal" class="h-9">
-          <Plus class="h-4 w-4 mr-2" /> Add Coach
-        </Button>
-      </div>
+      <PageHeader
+        title="Coaches"
+        subtitle="Manage personal trainers, profiles, specialties, and ratings."
+        :breadcrumbs="breadcrumbs"
+      >
+        <template #actions>
+          <Button @click="openAddModal" class="h-9">
+            <Plus class="h-4 w-4 mr-2" /> Add Coach
+          </Button>
+        </template>
+      </PageHeader>
 
-      <!-- Table -->
-      <div class="bg-white border border-zinc-200 rounded-md overflow-hidden shadow-xs">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-medium text-xs uppercase tracking-wider">
-              <th class="px-6 py-3">Code</th>
-              <th class="px-6 py-3">Name</th>
-              <th class="px-6 py-3">Specialties</th>
-              <th class="px-6 py-3">Exp</th>
-              <th class="px-6 py-3">Rating</th>
-              <th class="px-6 py-3">Status</th>
-              <th class="px-6 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-zinc-200 text-sm text-zinc-900">
-            <tr v-if="isLoading">
-              <td colspan="7" class="px-6 py-12 text-center text-zinc-400">
-                Loading coaches...
-              </td>
-            </tr>
-            <tr v-else-if="coaches.length === 0">
-              <td colspan="7" class="px-6 py-12 text-center text-zinc-400">
-                No coaches found.
-              </td>
-            </tr>
-            <tr v-for="coach in coaches" :key="coach.id" class="hover:bg-zinc-50">
-              <td class="px-6 py-4 font-mono text-xs">{{ coach.employee_code }}</td>
-              <td class="px-6 py-4 font-medium">
-                {{ coach.user?.name || 'Unnamed Coach' }}
-                <div class="text-xs text-zinc-400">{{ coach.user?.email }}</div>
-              </td>
-              <td class="px-6 py-4">
-                <div class="flex flex-wrap gap-1">
-                  <span
-                    v-for="s in coach.specialties"
-                    :key="s"
-                    class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs bg-zinc-100 text-zinc-700 border border-zinc-200"
-                  >
-                    {{ s }}
-                  </span>
-                </div>
-              </td>
-              <td class="px-6 py-4 text-zinc-600">{{ coach.experience_years ? `${coach.experience_years} yrs` : '-' }}</td>
-              <td class="px-6 py-4 font-semibold text-zinc-900">{{ coach.rating ? `${coach.rating.toFixed(2)} ★` : '-' }}</td>
-              <td class="px-6 py-4">
-                <span
-                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border"
-                  :class="{
-                    'bg-green-50 text-green-700 border-green-200': coach.status === 'active',
-                    'bg-red-50 text-red-700 border-red-200': coach.status === 'inactive',
-                  }"
-                >
-                  {{ coach.status }}
-                </span>
-              </td>
-              <td class="px-6 py-4 text-right space-x-2">
-                <button
-                  @click="handleToggleStatus(coach)"
-                  class="inline-flex p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
-                  :title="coach.status === 'active' ? 'Deactivate' : 'Activate'"
-                >
-                  <XCircle v-if="coach.status === 'active'" class="h-4 w-4 text-amber-500" />
-                  <CheckCircle2 v-else class="h-4 w-4 text-green-500" />
-                </button>
-                <button
-                  @click="openEditModal(coach)"
-                  class="inline-flex p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
-                  title="Edit Profile"
-                >
-                  <Edit2 class="h-4 w-4" />
-                </button>
-                <button
-                  @click="handleDelete(coach.id!)"
-                  class="inline-flex p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                  title="Delete Profile"
-                >
-                  <Trash2 class="h-4 w-4" />
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <!-- Filter bar and search -->
+      <FilterBar :hasActiveFilters="!!search || !!specialty || !!branchId" @clear="search = ''; specialty = ''; branchId = undefined">
+        <SearchInput v-model="search" placeholder="Search coach by code or name..." />
+        
+        <input
+          v-model="specialty"
+          type="text"
+          placeholder="Filter by specialty (e.g. Yoga)..."
+          class="px-3 py-1.5 h-9 w-52 rounded-md border border-zinc-200 bg-white text-sm focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950 placeholder:text-zinc-400 text-zinc-700 shadow-xs"
+        />
+
+        <select
+          v-model="branchId"
+          class="h-9 rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950 text-zinc-700"
+        >
+          <option :value="undefined">All Branches</option>
+          <option v-for="branch in branches" :key="branch.id" :value="branch.id">
+            {{ branch.name }}
+          </option>
+        </select>
+      </FilterBar>
+
+      <!-- Premium DataTable -->
+      <DataTable
+        :columns="columns"
+        :items="coaches"
+        :isLoading="isLoading"
+        :searchQuery="search"
+        emptyTitle="No Coaches Found"
+        emptyDescription="We couldn't find any coaches matching your search parameters."
+      >
+        <!-- Custom code cell -->
+        <template #cell(employee_code)="{ value }">
+          <span class="font-mono text-xs font-bold text-zinc-900 bg-zinc-50 border border-zinc-150 rounded px-1.5 py-0.5">{{ value }}</span>
+        </template>
+
+        <!-- Custom name cell -->
+        <template #cell(name)="{ item }">
+          <div class="font-semibold text-zinc-900">{{ item.user?.name || 'Unnamed Coach' }}</div>
+          <div class="text-xs text-zinc-400 font-sans mt-0.5">{{ item.user?.email }}</div>
+        </template>
+
+        <!-- Custom specialties cell -->
+        <template #cell(specialties)="{ value }">
+          <div class="flex flex-wrap gap-1">
+            <span
+              v-for="s in value"
+              :key="s"
+              class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-zinc-100 text-zinc-700 border border-zinc-200/50 font-bold"
+            >
+              {{ s }}
+            </span>
+            <span v-if="!value || value.length === 0" class="text-zinc-400 text-xs italic">None</span>
+          </div>
+        </template>
+
+        <!-- Custom experience cell -->
+        <template #cell(experience_years)="{ value }">
+          <span class="text-zinc-650 text-xs font-semibold">{{ value ? `${value} years` : 'N/A' }}</span>
+        </template>
+
+        <!-- Custom rating cell -->
+        <template #cell(rating)="{ value }">
+          <span class="font-bold text-zinc-900 text-xs">{{ value ? `${value.toFixed(2)} ★` : 'N/A' }}</span>
+        </template>
+
+        <!-- Custom status badge cell -->
+        <template #cell(status)="{ value }">
+          <StatusBadge :status="value" />
+        </template>
+
+        <!-- Custom action slots -->
+        <template #cell(actions)="{ item }">
+          <div class="flex items-center justify-end space-x-1.5" @click.stop>
+            <button
+              @click="handleToggleStatus(item)"
+              class="inline-flex p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+              :title="item.status === 'active' ? 'Deactivate Coach' : 'Activate Coach'"
+            >
+              <XCircle v-if="item.status === 'active'" class="h-4 w-4 text-amber-500" />
+              <CheckCircle2 v-else class="h-4 w-4 text-emerald-500" />
+            </button>
+            <button
+              @click="openEditModal(item)"
+              class="inline-flex p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+              title="Edit Profile"
+            >
+              <Edit2 class="h-4 w-4" />
+            </button>
+            <button
+              @click="promptDelete(item.id!)"
+              class="inline-flex p-1.5 rounded-md text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+              title="Delete Profile"
+            >
+              <Trash2 class="h-4 w-4" />
+            </button>
+          </div>
+        </template>
+      </DataTable>
 
       <!-- Pagination -->
-      <div v-if="meta && meta.last_page! > 1" class="flex justify-between items-center text-sm text-zinc-500">
-        <div>Showing page {{ page }} of {{ meta.last_page }} (Total: {{ meta.total }})</div>
-        <div class="flex space-x-2">
-          <Button size="sm" variant="outline" :disabled="page === 1" @click="page--">
-            Previous
-          </Button>
-          <Button size="sm" variant="outline" :disabled="page === meta.last_page" @click="page++">
-            Next
-          </Button>
-        </div>
-      </div>
+      <AppPagination
+        v-model:page="page"
+        :lastPage="meta?.last_page || 1"
+        :total="meta?.total || 0"
+      />
 
       <!-- Dialog Form -->
       <Dialog :isOpen="isFormOpen" :title="dialogTitle" @close="isFormOpen = false" size="lg">
-        <form @submit.prevent="handleSave" class="space-y-4">
-          <div class="grid grid-cols-2 gap-4">
+        <form @submit.prevent="handleSave" class="space-y-4 font-sans">
+          <SectionTitle title="Personal Details" description="Coach identity, login parameters, and contact coordinates." />
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
               label="Full Name"
               v-model="name"
@@ -325,7 +357,7 @@ const handleToggleStatus = async (coach: Coach) => {
             />
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
               v-if="!editingCoachId"
               label="Password"
@@ -336,6 +368,15 @@ const handleToggleStatus = async (coach: Coach) => {
               :error="formErrors.password"
             />
             <Input
+              v-else
+              label="Change Password (Optional)"
+              type="password"
+              v-model="password"
+              placeholder="Leave blank to keep same"
+              :error="formErrors.password"
+            />
+
+            <Input
               label="Phone Number"
               v-model="phone"
               required
@@ -344,7 +385,9 @@ const handleToggleStatus = async (coach: Coach) => {
             />
           </div>
 
-          <div class="grid grid-cols-3 gap-4">
+          <SectionTitle title="Employee & Professional Profile" description="Specialties, coaching certifications, assignments, and ranking metrics." />
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Input
               label="Employee Code"
               v-model="employeeCode"
@@ -368,12 +411,12 @@ const handleToggleStatus = async (coach: Coach) => {
             />
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="space-y-1">
-              <label class="text-sm font-medium text-zinc-900 block">Branch Assignment</label>
+              <label class="text-sm font-semibold text-zinc-900 block">Branch Assignment</label>
               <select
                 v-model="userBranchId"
-                class="flex h-9 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950"
+                class="flex h-9 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950 text-zinc-700"
               >
                 <option value="">No Branch Assigned</option>
                 <option v-for="branch in branches" :key="branch.id" :value="branch.id">
@@ -383,10 +426,10 @@ const handleToggleStatus = async (coach: Coach) => {
             </div>
 
             <div class="space-y-1">
-              <label class="text-sm font-medium text-zinc-900 block">Status</label>
+              <label class="text-sm font-semibold text-zinc-900 block">Status</label>
               <select
                 v-model="coachStatus"
-                class="flex h-9 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950"
+                class="flex h-9 w-full rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-zinc-950 text-zinc-700"
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
@@ -394,22 +437,24 @@ const handleToggleStatus = async (coach: Coach) => {
             </div>
           </div>
 
-          <Input
-            label="Specialties (comma separated)"
-            v-model="specialtiesText"
-            placeholder="e.g. Yoga, Pilates, Stretching"
-            :error="formErrors.specialties"
-          />
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Specialties (comma separated)"
+              v-model="specialtiesText"
+              placeholder="e.g. Yoga, Pilates, Stretching"
+              :error="formErrors.specialties"
+            />
 
-          <Input
-            label="Certifications (comma separated)"
-            v-model="certificationsText"
-            placeholder="e.g. RYT 200, IFBB Pro Card"
-            :error="formErrors.certifications"
-          />
+            <Input
+              label="Certifications (comma separated)"
+              v-model="certificationsText"
+              placeholder="e.g. RYT 200, IFBB Pro Card"
+              :error="formErrors.certifications"
+            />
+          </div>
 
           <div class="space-y-1">
-            <label class="text-sm font-medium text-zinc-900 block">Biography</label>
+            <label class="text-sm font-semibold text-zinc-900 block">Biography</label>
             <textarea
               v-model="bio"
               rows="3"
@@ -420,9 +465,21 @@ const handleToggleStatus = async (coach: Coach) => {
         </form>
         <template #footer>
           <Button variant="outline" @click="isFormOpen = false" class="mr-2">Cancel</Button>
-          <Button @click="handleSave" :loading="isCreating || isUpdating">Save</Button>
+          <Button @click="handleSave" :loading="isCreating || isUpdating">Save Coach Profile</Button>
         </template>
       </Dialog>
+
+      <!-- Confirmation Delete Dialog -->
+      <ConfirmDialog
+        :isOpen="isDeleteConfirmOpen"
+        title="Delete Coach Profile"
+        message="Are you sure you want to permanently delete this coach profile? This action will disable their trainer association."
+        confirmText="Delete Profile"
+        variant="destructive"
+        :loading="isDeleting"
+        @confirm="handleConfirmDelete"
+        @close="isDeleteConfirmOpen = false"
+      />
     </div>
   </AdminLayout>
 </template>

@@ -25,4 +25,11 @@ export const ScheduleService = {
     )
     return response.data
   },
+
+  async delete(coachId: string, slotId: string): Promise<components['schemas']['SuccessResponse']> {
+    const response = await apiClient.delete<components['schemas']['SuccessResponse']>(
+      `/coaches/${coachId}/schedules/${slotId}`
+    )
+    return response.data
+  },
 }
